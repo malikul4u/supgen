@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SupGen - Next-Gen AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap');
+        
+        :root {
+            --primary: #6366f1;
+            --accent: #a855f7;
+            --bg: #0b0e14;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg);
+            color: #f1f5f9;
+            height: 100vh;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: fixed;
+            width: 100%;
+        }
+
+        .gradient-bg {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: 
+                radial-gradient(circle at 10% 20%, rgba(99, 102, 241, 0.15) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(168, 85, 247, 0.15) 0%, transparent 40%);
+            z-index: -1;
+        }
+
+        .glass {
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .chat-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1rem;
+            scroll-behavior: smooth;
+            padding-bottom: 180px; /* Space for input */
+        }
+
+        .message-bubble {
+            max-width: 90%;
+            margin-bottom: 1.25rem;
+            animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            line-height: 1.6;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Markdown Styling */
+        .prose strong { color: #fff; font-weight: 700; }
+        .prose ul { list-style-type: disc; padding-left: 1.25rem; margin: 0.5rem 0; }
+        .prose code { background: rgba(255,255,255,0.1); padding: 0.2rem 0.4rem; border-radius: 4px; font-family: monospace; }
+
+        .typing-indicator span {
+            width: 6px; height: 6px;
+            background-color: #818cf8;
+            display: inline-block;
+            border-radius: 50%;
+            margin: 0 1px;
+            animation: bounce 1.4s infinite ease-in-out both;
+        }
+        .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+        .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes bounce { 0%, 80%, 100% { transform: scale(0); } 40% { transform: scale(1); } }
+
+        .nav-pill {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .nav-pill.active {
+            background: var(--primary);
+            color: white;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.4);
+        }
+
+        /* Mobile Keyboard Fix */
+        .input-wrapper {
+            background: linear-gradient(to top, var(--bg) 80%, transparent);
+            padding-bottom: env(safe-area-inset-bottom, 16px);
+        }
+    </style>
+</head>
+<body>
+    <div class="gradient-bg"></div>
+
+    <!-- Top Header -->
+    <header class="p-4 glass sticky top-0 z-50 flex justify-between items-center">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 bg-gradient-to-tr from-indigo-500 to-purple-500 rounded-2xl flex items-center justify-center shadow-lg transform rotate-3">
+                <i class="fas fa-sparkles text-white text-lg"></i>
+            </div>
+            <div>
+                <h1 class="text-lg font-bold leading-tight">SupGen</h1>
+                <p class="text-[10px] text-indigo-400 font-semibold tracking-widest uppercase">AI Intelligence</p>
+            </div>
+        </div>
+        <div class="flex gap-4">
+            <button id="voiceBtn" class="text-slate-400 hover:text-white transition-colors text-lg">
+                <i class="fas fa-microphone"></i>
+            </button>
+            <button id="clearChat" class="text-slate-400 hover:text-white transition-colors text-lg">
+                <i class="fas fa-rotate-left"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- Chat Area -->
+    <main id="chatContainer" class="chat-container">
+        <!-- Initial Content -->
+        <div id="welcomeScreen" class="flex flex-col items-center justify-center min-h-[60vh] text-center p-6">
+            <div class="w-16 h-16 bg-slate-800 rounded-3xl mb-4 flex items-center justify-center text-3xl">
+                👋
+            </div>
+            <h2 class="text-2xl font-bold mb-2">Halo, Saya SupGen</h2>
+            <p class="text-slate-400 mb-8 text-sm max-w-xs">Bagaimana saya bisa membantu produktivitas Anda hari ini?</p>
+            
+            <div class="grid grid-cols-1 w-full gap-3">
+                <button onclick="quickPrompt('Buatkan caption Instagram estetik untuk traveling')" class="text-left p-4 rounded-2xl bg-slate-800/40 border border-white/5 flex items-center gap-4 hover:bg-slate-800/60 active:scale-95 transition-all">
+                    <i class="fas fa-camera text-pink-400"></i>
+                    <span class="text-sm">Caption Instagram Estetik</span>
+                </button>
+                <button onclick="quickPrompt('Ringkas cara hidup sehat dalam 5 poin')" class="text-left p-4 rounded-2xl bg-slate-800/40 border border-white/5 flex items-center gap-4 hover:bg-slate-800/60 active:scale-95 transition-all">
+                    <i class="fas fa-heart text-red-400"></i>
+                    <span class="text-sm">Tips Hidup Sehat</span>
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- Navigation & Input -->
+    <div class="fixed bottom-0 left-0 right-0 z-50 input-wrapper">
+        <div class="max-w-2xl mx-auto p-4">
+            
+            <!-- Tool Switcher -->
+            <div class="flex justify-center gap-1 bg-slate-900/80 p-1 rounded-full border border-white/5 mb-4 w-fit mx-auto backdrop-blur-md">
+                <button id="modeChat" class="nav-pill active px-5 py-1.5 rounded-full text-xs font-semibold flex items-center gap-2">
+                    <i class="fas fa-message"></i> Chat
+                </button>
+                <button id="modeImage" class="nav-pill px-5 py-1.5 rounded-full text-xs font-semibold text-slate-400 flex items-center gap-2">
+                    <i class="fas fa-wand-magic-sparkles"></i> Gambar
+                </button>
+            </div>
+
+            <!-- Modern Input Box -->
+            <div class="relative flex items-end gap-2 bg-slate-800/80 border border-white/10 rounded-[24px] p-2 focus-within:border-indigo-500/50 transition-all shadow-2xl">
+                <textarea id="userInput" rows="1" placeholder="Tanyakan apa saja..." 
+                    class="bg-transparent border-none focus:ring-0 text-white w-full px-4 py-3 resize-none max-h-40 leading-relaxed text-[15px]" 
+                    oninput="autoGrow(this)"></textarea>
+                
+                <button id="sendBtn" class="w-12 h-12 bg-indigo-600 hover:bg-indigo-500 rounded-full flex items-center justify-center text-white shadow-lg flex-shrink-0 active:scale-90 transition-transform">
+                    <i class="fas fa-arrow-up"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // API Key Konfigurasi
+        const apiKey = "AIzaSyBt9o262pNpaPjFf8eXdgXriyZqLANY06s";
+        
+        const chatContainer = document.getElementById('chatContainer');
+        const welcomeScreen = document.getElementById('welcomeScreen');
+        const userInput = document.getElementById('userInput');
+        const sendBtn = document.getElementById('sendBtn');
+        const clearChat = document.getElementById('clearChat');
+        const voiceBtn = document.getElementById('voiceBtn');
+        
+        let currentMode = 'chat';
+
+        // Fungsi Auto resize textarea
+        function autoGrow(element) {
+            element.style.height = "auto";
+            element.style.height = (element.scrollHeight) + "px";
+        }
+
+        function quickPrompt(text) {
+            userInput.value = text;
+            autoGrow(userInput);
+            handleSubmission();
+        }
+
+        // Fungsi UI Switching Mode
+        function updateModeUI(mode) {
+            currentMode = mode;
+            const chatBtn = document.getElementById('modeChat');
+            const imgBtn = document.getElementById('modeImage');
+            
+            if(mode === 'chat') {
+                chatBtn.classList.add('active');
+                imgBtn.classList.remove('active');
+                imgBtn.classList.add('text-slate-400');
+                userInput.placeholder = "Tanyakan apa saja...";
+            } else {
+                imgBtn.classList.add('active');
+                chatBtn.classList.remove('active');
+                chatBtn.classList.add('text-slate-400');
+                userInput.placeholder = "Jelaskan gambar yang ingin dibuat...";
+            }
+        }
+
+        document.getElementById('modeChat').onclick = () => updateModeUI('chat');
+        document.getElementById('modeImage').onclick = () => updateModeUI('image');
+
+        // Fungsi Menambah Pesan ke UI
+        function addMessage(text, isUser = false, type = 'text') {
+            if (welcomeScreen) welcomeScreen.style.display = 'none';
+
+            const wrapper = document.createElement('div');
+            wrapper.className = `flex w-full mb-4 ${isUser ? 'justify-end' : 'justify-start'}`;
+
+            const bubble = document.createElement('div');
+            bubble.className = isUser 
+                ? 'message-bubble bg-indigo-600 text-white px-5 py-3 rounded-[20px] rounded-tr-none shadow-md' 
+                : 'message-bubble bg-slate-800/80 text-slate-200 px-5 py-3 rounded-[20px] rounded-tl-none border border-white/5 shadow-sm';
+
+            if (type === 'text') {
+                const contentDiv = document.createElement('div');
+                contentDiv.className = "prose prose-invert text-sm";
+                contentDiv.innerHTML = isUser ? text : marked.parse(text);
+                bubble.appendChild(contentDiv);
+                
+                if (!isUser) {
+                    const actions = document.createElement('div');
+                    actions.className = "flex gap-3 mt-3 pt-2 border-t border-white/5";
+                    actions.innerHTML = `
+                        <button onclick="speakText(this)" class="text-[10px] uppercase font-bold tracking-wider text-slate-400 hover:text-white flex items-center gap-1">
+                            <i class="fas fa-volume-up"></i> Suara
+                        </button>
+                        <button onclick="copyText(this)" class="text-[10px] uppercase font-bold tracking-wider text-slate-400 hover:text-white flex items-center gap-1">
+                            <i class="fas fa-copy"></i> Salin
+                        </button>
+                    `;
+                    bubble.appendChild(actions);
+                }
+            } else if (type === 'image') {
+                bubble.className = "message-bubble bg-slate-900 p-1.5 rounded-[24px] shadow-2xl border border-white/10";
+                bubble.innerHTML = `
+                    <img src="${text}" class="w-full rounded-[20px] shadow-lg border border-white/5">
+                    <div class="p-3 flex justify-between items-center">
+                        <span class="text-[10px] text-slate-500 font-bold uppercase tracking-widest">SupGen Vision</span>
+                        <a href="${text}" download="supgen-ai.png" class="text-xs text-indigo-400"><i class="fas fa-download"></i></a>
+                    </div>
+                `;
+            }
+
+            wrapper.appendChild(bubble);
+            chatContainer.appendChild(wrapper);
+            chatContainer.scrollTo({ top: chatContainer.scrollHeight, behavior: 'smooth' });
+        }
+
+        // Fungsi Indikator Loading
+        function showLoading() {
+            const id = 'loader-' + Date.now();
+            const wrapper = document.createElement('div');
+            wrapper.id = id;
+            wrapper.className = "flex w-full justify-start mb-6";
+            wrapper.innerHTML = `
+                <div class="bg-slate-800/50 px-5 py-4 rounded-[20px] rounded-tl-none flex items-center gap-3">
+                    <div class="typing-indicator"><span></span><span></span><span></span></div>
+                    <span class="text-xs font-medium text-slate-500">SupGen memproses...</span>
+                </div>
+            `;
+            chatContainer.appendChild(wrapper);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+            return id;
+        }
+
+        // Logika AI Chat
+        async function handleChat(prompt) {
+            const loaderId = showLoading();
+            try {
+                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: prompt }] }],
+                        systemInstruction: { parts: [{ text: "Anda adalah SupGen. Berikan jawaban yang informatif, singkat, padat dan gunakan format Markdown agar mudah dibaca di layar HP." }] }
+                    })
+                });
+                const data = await response.json();
+                document.getElementById(loaderId).remove();
+                addMessage(data.candidates[0].content.parts[0].text);
+            } catch (e) {
+                document.getElementById(loaderId).remove();
+                addMessage("Gagal terhubung. Pastikan API Key aktif dan kuota tersedia.");
+            }
+        }
+
+        // Logika Pembuatan Gambar
+        async function handleImage(prompt) {
+            const loaderId = showLoading();
+            try {
+                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/imagen-4.0-generate-001:predict?key=${apiKey}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        instances: { prompt: prompt },
+                        parameters: { sampleCount: 1 }
+                    })
+                });
+                const result = await response.json();
+                document.getElementById(loaderId).remove();
+                if (result.predictions?.[0]?.bytesBase64Encoded) {
+                    addMessage(`data:image/png;base64,${result.predictions[0].bytesBase64Encoded}`, false, 'image');
+                } else {
+                    addMessage("Tidak dapat menghasilkan gambar. Coba kata kunci lain.");
+                }
+            } catch (e) {
+                document.getElementById(loaderId).remove();
+                addMessage("Gagal membuat gambar. Terjadi kesalahan pada server AI.");
+            }
+        }
+
+        // Logika Text-to-Speech
+        async function speakText(btn) {
+            const text = btn.closest('.message-bubble').querySelector('.prose').innerText;
+            try {
+                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: text }] }],
+                        generationConfig: { 
+                            responseModalities: ["AUDIO"],
+                            speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: "Leda" } } } 
+                        },
+                        model: "gemini-2.5-flash-preview-tts"
+                    })
+                });
+                const result = await response.json();
+                const pcmData = result.candidates[0].content.parts[0].inlineData.data;
+                const audio = new Audio(pcmToWavUrl(pcmData, 24000));
+                audio.play();
+            } catch (e) { console.error("Suara error", e); }
+        }
+
+        function pcmToWavUrl(base64Pcm, sampleRate) {
+            const binaryString = window.atob(base64Pcm);
+            const len = binaryString.length;
+            const bytes = new Uint8Array(len);
+            for (let i = 0; i < len; i++) bytes[i] = binaryString.charCodeAt(i);
+            const wavHeader = new ArrayBuffer(44);
+            const view = new DataView(wavHeader);
+            view.setUint32(0, 0x52494646, false); 
+            view.setUint32(4, 36 + len, true);
+            view.setUint32(8, 0x57415645, false); 
+            view.setUint32(12, 0x666d7420, false); 
+            view.setUint32(16, 16, true);
+            view.setUint16(20, 1, true); 
+            view.setUint16(22, 1, true); 
+            view.setUint32(24, sampleRate, true);
+            view.setUint32(28, sampleRate * 2, true);
+            view.setUint16(32, 2, true);
+            view.setUint16(34, 16, true);
+            view.setUint32(36, 0x64617461, false); 
+            view.setUint32(40, len, true);
+            return URL.createObjectURL(new Blob([wavHeader, bytes], { type: 'audio/wav' }));
+        }
+
+        function copyText(btn) {
+            const text = btn.closest('.message-bubble').querySelector('.prose').innerText;
+            const tempInput = document.createElement("textarea");
+            tempInput.value = text;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand("copy");
+            document.body.removeChild(tempInput);
+            btn.innerHTML = `<i class="fas fa-check"></i> Tersalin`;
+            setTimeout(() => btn.innerHTML = `<i class="fas fa-copy"></i> Salin`, 2000);
+        }
+
+        // Voice Recognition (Speech to Text)
+        voiceBtn.onclick = () => {
+            const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!Recognition) return alert("Browser Anda tidak mendukung pengenalan suara.");
+            
+            const recognition = new Recognition();
+            recognition.lang = 'id-ID';
+            voiceBtn.classList.add('text-red-500', 'animate-pulse');
+            
+            recognition.onresult = (event) => {
+                userInput.value = event.results[0][0].transcript;
+                autoGrow(userInput);
+                voiceBtn.classList.remove('text-red-500', 'animate-pulse');
+            };
+            
+            recognition.onerror = () => voiceBtn.classList.remove('text-red-500', 'animate-pulse');
+            recognition.onend = () => voiceBtn.classList.remove('text-red-500', 'animate-pulse');
+            recognition.start();
+        };
+
+        function handleSubmission() {
+            const text = userInput.value.trim();
+            if (!text) return;
+            addMessage(text, true);
+            userInput.value = '';
+            userInput.style.height = "auto";
+            if (currentMode === 'chat') handleChat(text); else handleImage(text);
+        }
+
+        sendBtn.onclick = handleSubmission;
+        userInput.onkeydown = (e) => { if(e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSubmission(); } };
+        clearChat.onclick = () => { if(confirm("Hapus semua obrolan?")) window.location.reload(); };
+    </script>
+</body>
+</html>
